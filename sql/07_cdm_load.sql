@@ -24,7 +24,20 @@ WITH campaign_calendar AS (
     ) AS gs(report_dt)
 ),
 
--- 2. Агрегация завершённых заказов
+-- 2. Определение первого завершённого заказа каждого клиента
+first_orders AS (
+    SELECT
+        customer_id,
+        order_id,
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id
+            ORDER BY order_dt, order_id
+        ) AS rn
+    FROM dds.fact_orders
+    WHERE order_status = 'completed'
+),
+
+-- 3. Агрегация завершённых заказов
 sales_agg AS (
     SELECT
         o.order_dt AS report_dt,
@@ -32,20 +45,28 @@ sales_agg AS (
         COUNT(*) AS orders_count,
         COUNT(DISTINCT o.customer_id) AS customers_count,
         SUM(o.order_amount) AS order_amount,
+
         COUNT(DISTINCT CASE
-            WHEN cu.signup_dt = o.order_dt
-            THEN o.customer_id
+            WHEN fo.rn = 1 THEN o.customer_id
         END) AS new_customers
+
     FROM dds.fact_orders o
     JOIN dds.dim_customers cu
         ON o.customer_id = cu.customer_id
+
+    LEFT JOIN first_orders fo
+        ON o.order_id = fo.order_id
+       AND o.customer_id = fo.customer_id
+       AND fo.rn = 1
+
     WHERE o.order_status = 'completed'
+
     GROUP BY
         o.order_dt,
         o.campaign_id
 )
 
--- 3. Загрузка витрины
+-- 4. Загрузка витрины
 INSERT INTO cdm.dm_sales_performance (
     report_dt,
     campaign_id,

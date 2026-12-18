@@ -81,7 +81,7 @@
 
 ```text
 project2/
-├── README.md
+│
 ├── sql/
 │   ├── 01_create_schemas.sql
 │   ├── 02_stg_ddl.sql
@@ -90,14 +90,21 @@ project2/
 │   ├── 05_dds_load.sql
 │   ├── 06_cdm_ddl.sql
 │   ├── 07_cdm_load.sql
-│   ├── 08_optimization.sql
-│   └── reports/
-│       ├── 01_campaign_roi.sql
-│       ├── 02_budget_comparison.sql
-│       ├── 03_new_customers.sql
-│       └── 04_channel_performance.sql
+│   └── 08_optimization.sql
+│
+├── reports/
+│   ├── 01_campaign_roi.sql
+│   ├── 02_budget_comparison.sql
+│   ├── 03_new_customers.sql
+│   └── 04_channel_performance.sql
+│
+├── checks/
+│   └── 01_data_quality_checks.sql
+│
 ├── docs/
 │   └── architecture_report.md
+│
+├── README.md
 └── screenshots/
 ```
 
@@ -131,3 +138,30 @@ project2/
 | DDS | fact_orders | 600 |
 | DDS | fact_order_items | 2 400 |
 | CDM | dm_sales_performance | 3 200 |
+
+## Проверки качества данных
+
+Для контроля корректности загрузки и преобразования данных подготовлен отдельный скрипт: `checks/01_data_quality_checks.sql`
+
+Скрипт включает проверки:
+
+- полноты загрузки данных между STG и DDS;
+
+- отсутствия NULL в ключевых полях;
+
+- уникальности идентификаторов;
+
+- целостности связей между измерениями и фактами;
+
+- допустимости статусов заказов;
+
+- уникальности записей в CDM;
+
+- корректности финансовых показателей;
+
+- согласованности количества заказов и выручки между DDS и CDM;
+
+- правильности расчёта новых клиентов.
+
+Проверки выполняются отдельно и не изменяют содержимое таблиц.
+
